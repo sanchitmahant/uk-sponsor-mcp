@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="ink">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UK Home Office Licensed Sponsor Explorer &amp; FastMCP — Sanchit Kaushal</title>
+  <meta name="description" content="Standalone FastAPI + SQLite + FastMCP search explorer over official GOV.UK Home Office Skilled Worker licensed sponsors with legal-suffix normalization.">
+  <link rel="stylesheet" href="./apps.css">
+</head>
+<body data-repo-title="UK Sponsor MCP" data-repo-url="https://github.com/sanchitmahant/uk-sponsor-mcp">
+  <div id="app-nav-mount"></div>
+
+  <header class="app-header">
+    <div class="container app-header-grid">
+      <div>
+        <div class="eyebrow">03 · PUBLIC REPO: github.com/sanchitmahant/uk-sponsor-mcp</div>
+        <h1>UK Licensed Sponsor Explorer &amp; FastMCP</h1>
+        <p class="lead">
+          Indexed SQLite queries across the official <strong>GOV.UK Register of Licensed Sponsors</strong> with legal-suffix normalization (<code>Limited</code>, <code>Ltd</code>, <code>LLP</code>, <code>PLC</code>) and live FastMCP verification output.
+        </p>
+      </div>
+      <div class="btn-row">
+        <span class="badge badge-ok" id="spDbBadge">SQLITE INDEX: LOADING...</span>
+        <a class="btn btn-sm" href="https://github.com/sanchitmahant/uk-sponsor-mcp" target="_blank" rel="noopener noreferrer">Source on GitHub &rarr;</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-wrap">
+    <div class="kpi-strip">
+      <div class="kpi-card"><div class="k">Indexed Rows</div><div class="v tabular" id="kpiTotal">—</div></div>
+      <div class="kpi-card"><div class="k">Dataset Scope</div><div class="v" id="kpiScope">Checking /health...</div></div>
+      <div class="kpi-card"><div class="k">Normalization</div><div class="v">Ltd / Limited / LLP / PLC</div></div>
+      <div class="kpi-card"><div class="k">Agent Interface</div><div class="v">FastMCP @mcp.tool()</div></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">Search UK Home Office Register</h2>
+          <span class="badge">GET /sponsors/search</span>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="btn btn-sm" data-sp="Monzo Bank Ltd">Monzo Bank Ltd</button>
+          <button type="button" class="btn btn-sm" data-sp="DeepMind">DeepMind</button>
+          <button type="button" class="btn btn-sm" data-sp="Arm Ltd">Arm Ltd</button>
+          <button type="button" class="btn btn-sm" data-sp="Wayve">Wayve</button>
+          <button type="button" class="btn btn-sm" data-sp="Revolut">Revolut</button>
+          <button type="button" class="btn btn-sm" data-sp="Anthropic">Anthropic</button>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="spQuery">Employer Name</label>
+            <input id="spQuery" class="input" type="text" value="Monzo Bank Ltd" placeholder="Search any UK company...">
+          </div>
+          <div class="field">
+            <label for="spCity">Town / City (Optional)</label>
+            <input id="spCity" class="input" type="text" placeholder="e.g. London, Cambridge, Manchester">
+          </div>
+        </div>
+
+        <div class="field" style="display:flex;align-items:center;gap:8px;">
+          <input id="spSkilled" type="checkbox" checked style="width:16px;height:16px;">
+          <label for="spSkilled" style="margin:0;">Restrict to Skilled Worker visa route</label>
+        </div>
+
+        <button type="button" id="spRunBtn" class="btn btn-primary">Query SQLite Register</button>
+
+        <div id="spOut" class="result-box" aria-live="polite">Ready to query register.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">FastMCP Tool Payload (`verify_uk_sponsor`)</h2>
+          <span class="badge">MCP JSON Contract</span>
+        </div>
+        <p style="font-size:0.84rem;color:var(--text-secondary);margin-bottom:10px;">
+          Identical JSON structure exposed over stdio by <code>uk_sponsor_mcp.mcp_server.verify_uk_sponsor()</code> so AI agents verify UK visa sponsors deterministically.
+        </p>
+        <pre id="mcpJsonOut" class="result-box mono" style="font-size:0.76rem;white-space:pre-wrap;"></pre>
+      </div>
+    </div>
+  </main>
+
+  <footer class="app-footer">
+    <div class="container footer-flex">
+      <span>Sanchit Kaushal &middot; Applied AI Engineer</span>
+      <span>FastAPI + GOV.UK SQLite Index (`uk-sponsor-mcp`)</span>
+    </div>
+  </footer>
+
+  <script src="./apps-common.js"></script>
+  <script>
+    (function () {
+      const { esc } = window.StandaloneApp;
+      const qEl = document.getElementById('spQuery');
+      const cityEl = document.getElementById('spCity');
+      const skilledEl = document.getElementById('spSkilled');
+      const outEl = document.getElementById('spOut');
+      const mcpEl = document.getElementById('mcpJsonOut');
+      const kpiTotal = document.getElementById('kpiTotal');
+      const kpiScope = document.getElementById('kpiScope');
+      const dbBadge = document.getElementById('spDbBadge');
+
+      async function runSearch() {
+        const q = qEl.value.trim();
+        const city = cityEl.value.trim();
+        const skilledOnly = Boolean(skilledEl.checked);
+        outEl.textContent = 'Querying FastAPI SQLite index...';
+
+        try {
+          const params = new URLSearchParams({ q, skilled_only: String(skilledOnly), limit: '15' });
+          if (city) params.set('city', city);
+          const t0 = performance.now();
+          const res = await fetch(`/sponsors/search?${params.toString()}`);
+          const ct = res.headers.get('content-type') || '';
+          if (!ct.includes('application/json')) {
+            throw new Error(`FastAPI endpoint returned HTTP ${res.status}. Run uvicorn locally or deploy to Vercel.`);
+          }
+          const data = await res.json();
+          const latencyMs = (performance.now() - t0).toFixed(1);
+
+          const total = Number(data.total_indexed || 0);
+          const scope = String(data.dataset_scope || 'UNKNOWN');
+          kpiTotal.textContent = total ? total.toLocaleString() : '0';
+          kpiScope.textContent = scope.includes('SAMPLE')
+            ? '1,000 GOV.UK Sample (run sync CLI for all 126k)'
+            : 'Full GOV.UK Register';
+          dbBadge.textContent = `SQLITE INDEX: ${total.toLocaleString()} ROWS (${scope})`;
+
+          const rows = data.results || [];
+          const tableRows = rows.map((r) => `
+            <tr>
+              <td><strong>${esc(r.organisation_name)}</strong></td>
+              <td>${esc(r.town_city || '—')}</td>
+              <td>${esc(r.type_rating || '—')}</td>
+              <td>${esc(r.route || '—')}</td>
+            </tr>
+          `).join('');
+
+          outEl.innerHTML = `
+            <div class="result-bar">
+              <span class="${rows.length ? 'status-ok' : 'status-warn'}">${rows.length ? `${rows.length} MATCH(ES) FOUND` : '0 MATCHES IN REGISTER'}</span>
+              <span>FASTAPI SQLITE · ${latencyMs} ms</span>
+            </div>
+            ${rows.length ? `<table class="data-table"><thead><tr><th>Organisation</th><th>City</th><th>Rating</th><th>Route</th></tr></thead><tbody>${tableRows}</tbody></table>` : '<p>No sponsor rows matched the current filter.</p>'}
+          `;
+
+          const isSkilled = rows.some((r) => String(r.route || '').includes('Skilled Worker'));
+          const isA = rows.some((r) => String(r.type_rating || '').includes('A rating'));
+          mcpEl.textContent = JSON.stringify({
+            tool: 'verify_uk_sponsor',
+            query: q,
+            dataset_scope: scope,
+            status: rows.length ? 'VERIFIED' : 'NOT_FOUND',
+            is_licensed: rows.length > 0,
+            is_skilled_worker_eligible: isSkilled,
+            is_a_rating: isA,
+            match_count: rows.length,
+            top_matches: rows.slice(0, 3),
+          }, null, 2);
+        } catch (err) {
+          outEl.innerHTML = `<span class="status-err">SPONSORS_DB_UNAVAILABLE:</span> ${esc(err.message)}`;
+          mcpEl.textContent = JSON.stringify({ status: 'UNAVAILABLE', error: err.message }, null, 2);
+        }
+      }
+
+      document.querySelectorAll('[data-sp]').forEach((b) => {
+        b.addEventListener('click', () => {
+          qEl.value = b.getAttribute('data-sp');
+          cityEl.value = '';
+          runSearch();
+        });
+      });
+      document.getElementById('spRunBtn').addEventListener('click', runSearch);
+      runSearch();
+    })();
+  </script>
+</body>
+</html>
