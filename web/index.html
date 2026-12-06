@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>UK Licensed Sponsor Explorer &middot; GOV.UK &amp; FastMCP</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231d70b8'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23fff'%3EUK%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
   <style>
@@ -21,7 +22,7 @@
       --warn: #b5121b;
     }
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: 'Public Sans', system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.5; }
+    body { margin: 0; font-family: 'Public Sans', system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.5; overflow-x: hidden; }
     .crown-bar { background: #0b0c0c; color: #fff; border-bottom: 6px solid var(--cobalt); }
     .crown-inner { max-width: 1120px; margin: 0 auto; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
     .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.05rem; letter-spacing: -0.01em; }
@@ -33,12 +34,12 @@
     p.lead { color: var(--muted); max-width: 68ch; margin: 0 0 24px; font-size: 1.02rem; }
     .stats-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 24px; }
     @media (max-width: 820px) { .stats-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    .stat-box { background: var(--surface); padding: 14px 16px; border-bottom: 3px solid var(--cobalt); }
+    .stat-box { background: var(--surface); padding: 14px 16px; border-bottom: 3px solid var(--cobalt); min-width: 0; overflow-wrap: anywhere; }
     .stat-box .k { font-size: 0.78rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
-    .stat-box .v { font-size: 1.15rem; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
-    .layout { display: grid; grid-template-columns: 1.35fr 1fr; gap: 24px; align-items: start; }
+    .stat-box .v { font-size: clamp(0.88rem, 2.2vw, 1.15rem); font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; word-break: break-word; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 24px; align-items: start; }
     @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
-    .panel { border: 1px solid #d5d8da; background: var(--card); padding: 20px; }
+    .panel { border: 1px solid #d5d8da; background: var(--card); padding: 20px; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
     .chips { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 16px; }
     .chip { background: var(--surface); border: 1px solid var(--border); padding: 6px 11px; font-size: 0.8rem; font-weight: 600; cursor: pointer; color: var(--ink); }
     .chip:hover { border-color: var(--cobalt); background: #eaf3fb; color: var(--cobalt-dark); }
