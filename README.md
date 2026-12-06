@@ -1,5 +1,10 @@
 # UK Licensed Sponsor MCP Server & Explorer (SQLite + FastAPI + FastMCP)
 
+<p align="center"><a href="https://sanchitkaushal.com/apps/uk-sponsor-explorer/"><img src="https://img.shields.io/badge/RUN_LIVE_DEMO-Interactive_Studio-10b981?style=for-the-badge" alt="Live Demo"/></a></p>
+
+<p align="center"><img src="./assets/demo.gif" alt="uk-sponsor-mcp interactive walkthrough" width="100%"/></p>
+
+
 Clean Python ETL pipeline, **SQLite** lookup store, **FastAPI** REST + Web Explorer, and **Model Context Protocol (`FastMCP`)** tool server enabling AI agents to verify official **GOV.UK Register of Licensed Sponsors** employers deterministically without hallucinating sponsorship status.
 
 ## System Architecture
