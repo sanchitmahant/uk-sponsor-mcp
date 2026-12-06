@@ -2,10 +2,12 @@
 from __future__ import annotations
 
 import csv
+import gzip
 import io
 import json
 import os
 import re
+import shutil
 import sqlite3
 import tempfile
 import urllib.request
@@ -15,6 +17,7 @@ from typing import Any, Dict, List, Optional
 GOV_UK_API_URL = "https://www.gov.uk/api/content/government/publications/register-of-licensed-sponsors-workers"
 PACKAGE_ROOT = Path(__file__).resolve().parents[2]
 SAMPLE_CSV_PATH = PACKAGE_ROOT / "data" / "govuk_sample_1000.csv"
+FULL_GZ_DB_PATH = PACKAGE_ROOT / "data" / "uk_sponsors.db.gz"
 
 
 def resolve_default_db_path() -> Path:
@@ -24,7 +27,16 @@ def resolve_default_db_path() -> Path:
     repo_db = PACKAGE_ROOT / "data" / "uk_sponsors.db"
     if repo_db.exists():
         return repo_db
-    # Check whether the package data directory is writable; serverless runtimes (e.g. Vercel) mount code read-only.
+    # Decompress bundled 126k GOV.UK SQLite index into writable /tmp (serverless-friendly)
+    if FULL_GZ_DB_PATH.exists():
+        data_dir = PACKAGE_ROOT / "data"
+        target_db = repo_db if (data_dir.exists() and os.access(str(data_dir), os.W_OK)) else Path(tempfile.gettempdir()) / "uk_sponsors.db"
+        if not target_db.exists() or target_db.stat().st_size < 1_000_000:
+            tmp_part = target_db.with_suffix(".db.tmp")
+            with gzip.open(FULL_GZ_DB_PATH, "rb") as src, open(tmp_part, "wb") as dst:
+                shutil.copyfileobj(src, dst)
+            tmp_part.replace(target_db)
+        return target_db
     data_dir = PACKAGE_ROOT / "data"
     if data_dir.exists() and os.access(str(data_dir), os.W_OK):
         return repo_db
